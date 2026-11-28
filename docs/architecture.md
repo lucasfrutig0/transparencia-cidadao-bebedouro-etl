@@ -1,0 +1,48 @@
+# Arquitetura — Transparência Cidadão - Bebedouro
+
+Visão geral do produto e dos limites entre ETL, Backend e Frontend. O vocabulário usado aqui está em [`GLOSSARY.md`](../GLOSSARY.md); as decisões que não são óbvias estão em [`docs/adr/`](./adr/).
+
+## Escopo
+
+Monitoramento das finanças públicas de Bebedouro-SP (IBGE `3506102`) a partir do TCESP, do Portal da Transparência Federal e da BrasilAPI. O MVP cobre os anos de 2024 a 2026 e atualiza os dados diariamente.
+
+## Componentes
+
+| Componente | Repositório | Responsabilidade | Stack |
+| ---------- | ----------- | ---------------- | ----- |
+| ETL | [`transparencia-cidadao-bebedouro-etl`](https://github.com/lucasfrutig0/transparencia-cidadao-bebedouro-etl) (este) | Coletar, validar, agregar e publicar os dados | Python 3.11+, `httpx`, `pydantic` |
+| Web + API | [`transparencia-cidadao-bebedouro-web`](https://github.com/lucasfrutig0/transparencia-cidadao-bebedouro-web) | Site e API somente leitura | Astro, React + TypeScript, Tailwind, Cloudflare Pages Functions |
+
+O ETL é o único produtor dos dados. A API apenas lê os arquivos publicados e não escreve em nenhum lugar. O Frontend consome somente a API e não acessa as fontes externas diretamente.
+
+## Fluxo de dados
+
+1. Um GitHub Actions diário executa o ETL no repositório de ETL.
+2. O ETL consulta as fontes, valida os registros com `pydantic` e agrega os resultados por ano.
+3. O workflow commita os JSONs gerados em `public/data/` no repositório Web.
+4. A atualização dos arquivos dispara o rebuild da Cloudflare Pages; as Pages Functions em `functions/api/` servem os mesmos arquivos ao Frontend.
+
+Não há banco de dados. O estado dos dados é o próprio arquivo publicado, o que mantém o custo de hospedagem próximo de zero.
+
+## Contrato de dados
+
+Os arquivos ficam em `public/data/` no repositório Web. Cada um é de propriedade exclusiva do ETL.
+
+| Arquivo | Conteúdo |
+| ------- | -------- |
+| `summary_YYYY.json` | Total arrecadado, variação contra o mesmo período do ano anterior, total efetivamente pago, percentual executado, saldo do período e data da última sincronização. |
+| `categories_YYYY.json` | Top 5 categorias com maior gasto e Top 5 com menor gasto, cada uma com valor pago, percentual do orçamento e seus 5 maiores fornecedores. |
+| `suppliers_YYYY.json` | Top 20 fornecedores por valor pago, com posição, nome, ramo CNAE, total pago, share, alerta de empresa recente e detalhes dos empenhos. |
+| `amendments.json` | Emendas parlamentares com parlamentar, partido/UF, valor destinado, área e status do repasse. |
+
+Regras do contrato:
+
+- `Categoria` é o campo `funcao` do TCESP (Saúde, Educação, Urbanismo...). `subfuncao` não é usada como categoria no MVP.
+- `Valor Pago` é a métrica principal de gasto. `Empenhado` aparece apenas no detalhe dos empenhos e nunca entra nas somas de saída de caixa.
+- A API expõe seleção por ano, ordenação e paginação sobre esses arquivos; buscas fora dos agregados publicados exigem uma mudança de contrato.
+- A data de sincronização é ISO-8601 em UTC.
+
+## Decisões relacionadas
+
+- [ADR-0001 — API somente leitura, sem banco de dados](./adr/0001-api-read-only.md)
+- [ADR-0002 — Dois repositórios, com a API dentro do repo Web](./adr/0002-two-repositories.md)

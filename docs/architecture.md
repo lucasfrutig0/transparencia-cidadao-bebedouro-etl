@@ -17,12 +17,12 @@ O ETL é o único produtor dos dados. A API apenas lê os arquivos publicados e 
 
 ## Fluxo de dados
 
-1. Um GitHub Actions diário executa o ETL no repositório de ETL.
+1. Um GitHub Actions diário executa o ETL no repositório de ETL. O agendamento diário não significa que haja dado novo todos os dias.
 2. O ETL baixa os CSVs por município do TCESP para despesas e receitas, valida os registros com `pydantic` e agrega os resultados por ano. O enriquecimento de **Fornecedor** usa a BrasilAPI; emendas resultam em lista vazia, conforme as fontes descritas em [`docs/data-sources.md`](./data-sources.md).
 3. O workflow commita os JSONs gerados em `public/data/` no repositório Web somente quando o conteúdo mudou.
 4. A atualização dos arquivos dispara o rebuild da Cloudflare Pages; as Pages Functions em `functions/api/` servem os mesmos arquivos ao Frontend.
 
-Não há banco de dados. O estado dos dados é o próprio arquivo publicado, o que mantém o custo de hospedagem próximo de zero. Os CSVs do TCESP são atualizados semanalmente pelo órgão, então a execução diária é idempotente na maioria dos dias.
+Não há banco de dados. O estado dos dados é o próprio arquivo publicado, o que mantém o custo de hospedagem próximo de zero. Os CSVs do TCESP são atualizados **semanalmente** pelo órgão; o job **diário** apenas reprocessa a mesma base e não publica nada quando o conteúdo não mudou. Na prática, os números do site mudam no máximo uma vez por semana.
 
 ## Contrato de dados
 
@@ -30,7 +30,7 @@ Os arquivos ficam em `public/data/` no repositório Web. Cada um é de proprieda
 
 | Arquivo | Conteúdo |
 | ------- | -------- |
-| `summary_YYYY.json` | Total arrecadado, variação contra o mesmo período do ano anterior, total efetivamente pago, percentual executado, saldo do período e data da última sincronização. |
+| `summary_YYYY.json` | Total arrecadado, variação contra o mesmo período do ano anterior, total efetivamente pago, percentual executado, saldo do período, data/hora do processamento e data da última modificação dos CSVs de origem. |
 | `categories_YYYY.json` | Top 5 categorias com maior gasto e Top 5 com menor gasto, cada uma com valor pago, percentual do orçamento e seus 5 maiores fornecedores. |
 | `suppliers_YYYY.json` | Top 20 fornecedores por valor pago, com posição, nome, ramo CNAE, total pago, share, alerta de empresa recente e detalhes dos empenhos reconstruídos dos campos disponíveis. |
 | `amendments.json` | Lista vazia no MVP: a fonte oficial não fornece emendas filtradas por município nem partido/UF ou status do repasse. |
@@ -40,7 +40,7 @@ Regras do contrato:
 - `Categoria` é o campo `ds_funcao_governo` do CSV de despesas do TCESP (Saúde, Educação, Urbanismo...). `ds_subfuncao_governo` não é usada como categoria no MVP.
 - `Valor Pago` é a métrica principal de gasto. `Empenhado` aparece apenas no detalhe dos empenhos e nunca entra nas somas de saída de caixa.
 - A API expõe seleção por ano, ordenação e paginação sobre esses arquivos; buscas fora dos agregados publicados exigem uma mudança de contrato.
-- A data de sincronização é ISO-8601 em UTC.
+- As duas datas do sumário são ISO-8601 em UTC. A data de processamento indica quando o ETL rodou; a data da fonte indica quando o TCESP publicou os CSVs. O Frontend deve mostrar as duas, para não sugerir que os números mudam diariamente.
 - `amendments.json` é publicado como lista vazia enquanto a fonte oficial não fornecer emendas filtradas por município.
 
 ## Decisões relacionadas

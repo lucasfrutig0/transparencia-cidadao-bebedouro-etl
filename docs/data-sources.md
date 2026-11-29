@@ -63,7 +63,7 @@ Campos listados no PRD que **não existem** nesta API: `funcao`, `subfuncao`, `e
 
 ## Decisões sobre as lacunas
 
-1. **Fonte primária**: os CSVs por município substituem a API JSON para despesas e receitas. A API permanece documentada como referência, mas não é usada no pipeline. A atualização efetiva é semanal; o workflow diário reprocessa e publica apenas quando o conteúdo muda.
+1. **Fonte primária**: os CSVs por município substituem a API JSON para despesas e receitas. A API permanece documentada como referência, mas não é usada no pipeline. A fonte publica **semanalmente**; o workflow **diário** reprocessa e publica apenas quando o conteúdo muda, então novos números aparecem no máximo uma vez por semana.
 2. **Fornecedor pessoa física**: excluído dos rankings; somente registros com CNPJ entram no Top 20 e nos Top 5 por **Categoria**.
 3. **Histórico no detalhe**: onde não houver `historico_despesa`, mostrar número do empenho, órgão, data de emissão, evento e valor.
 4. **Emendas**: token cadastrado como secret do GitHub Actions e validado ao vivo. Como a API não filtra por município e não tem registros de Bebedouro, `amendments.json` será publicado como lista vazia e o Frontend mostrará que não há emendas disponíveis.

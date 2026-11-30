@@ -4,7 +4,7 @@ Visão geral do produto e dos limites entre ETL, Backend e Frontend. O vocabulá
 
 ## Escopo
 
-Monitoramento das finanças públicas de Bebedouro-SP (IBGE `3506102`) a partir do TCESP, do Portal da Transparência Federal e da BrasilAPI. O MVP cobre os anos de 2024 a 2026 e processa os dados diariamente; a fonte primária do TCESP atualiza os arquivos semanalmente.
+Monitoramento das finanças públicas de Bebedouro-SP (IBGE `3506102`) a partir do TCESP, do Portal da Transparência Federal e da BrasilAPI. O MVP cobre os anos de 2024 a 2026 e processa os dados semanalmente, na mesma cadência em que o TCESP atualiza os CSVs municipais.
 
 ## Componentes
 
@@ -17,12 +17,12 @@ O ETL é o único produtor dos dados. A API apenas lê os arquivos publicados e 
 
 ## Fluxo de dados
 
-1. Um GitHub Actions diário executa o ETL no repositório de ETL. O agendamento diário não significa que haja dado novo todos os dias.
+1. Um GitHub Actions semanal executa o ETL no repositório de ETL, alinhado à cadência de publicação do TCESP.
 2. O ETL baixa os CSVs por município do TCESP para despesas e receitas, valida os registros com `pydantic` e agrega os resultados por ano. O enriquecimento de **Fornecedor** usa a BrasilAPI; emendas resultam em lista vazia, conforme as fontes descritas em [`docs/data-sources.md`](./data-sources.md).
 3. O workflow commita os JSONs gerados em `public/data/` no repositório Web somente quando o conteúdo mudou.
 4. A atualização dos arquivos dispara o rebuild da Cloudflare Pages; as Pages Functions em `functions/api/` servem os mesmos arquivos ao Frontend.
 
-Não há banco de dados. O estado dos dados é o próprio arquivo publicado, o que mantém o custo de hospedagem próximo de zero. Os CSVs do TCESP são atualizados **semanalmente** pelo órgão; o job **diário** apenas reprocessa a mesma base e não publica nada quando o conteúdo não mudou. Na prática, os números do site mudam no máximo uma vez por semana.
+Não há banco de dados. O estado dos dados é o próprio arquivo publicado, o que mantém o custo de hospedagem próximo de zero. Os CSVs do TCESP são atualizados **semanalmente** pelo órgão e o job segue a mesma cadência, publicando somente quando o conteúdo mudou. A data da fonte continua exposta para que o usuário saiba quando os números foram efetivamente publicados pelo TCESP.
 
 ## Contrato de dados
 

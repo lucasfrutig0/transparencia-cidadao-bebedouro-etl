@@ -17,7 +17,7 @@
   * Como os dados fiscais não mudam a cada segundo, um workflow no **GitHub Actions** roda 1x ao dia (ex: às 04:00 AM), executa os scripts Python, processa os dados brutos das APIs e gera arquivos `.json` estáticos otimizados.
   * *Benefício:* Zero custo de servidor Python rodando 24/7, tempo de resposta de milissegundos na borda (CDN) e proteção contra instabilidades da API do TCESP.
 
-  > **Nota de validação (29/11/2026):** o TCESP publica os CSVs municipais **semanalmente**. O agendamento diário continua válido para reprocessar os dados, mas novos números só aparecem quando o órgão atualiza a fonte. Os detalhes estão em `docs/data-sources.md`.
+  > **Nota de validação (30/11/2026):** o TCESP publica os CSVs municipais **semanalmente**. O agendamento do GitHub Actions foi ajustado para a mesma cadência, evitando execuções redundantes. Os detalhes estão em `docs/data-sources.md`.
 
 ### 2.2. Front-end
 * **Framework Principal:** **Astro** (modo estático ou híbrido com `@astrojs/cloudflare`).

@@ -1,0 +1,155 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from etl.config import YEARS
+from etl.pipeline import run
+
+FIXTURES = Path(__file__).parent / "fixtures"
+PROCESSED_AT = datetime(2026, 12, 1, 15, tzinfo=timezone.utc)
+SOURCE_MODIFIED = datetime(2026, 11, 25, 10, 30, tzinfo=timezone.utc)
+
+
+def local_fetch(kind: str, year: int) -> tuple[bytes, datetime]:
+    path = FIXTURES / f"{kind}-bebedouro-{year}.csv"
+    return path.read_bytes(), SOURCE_MODIFIED
+
+
+def category(name: str, paid: str, share: float, suppliers: list[tuple[str, str]]) -> dict:
+    return {
+        "category": name,
+        "total_paid": paid,
+        "share_percent": share,
+        "suppliers": [{"cnpj": cnpj, "total_paid": value} for cnpj, value in suppliers],
+    }
+
+
+class PipelineTest(unittest.TestCase):
+    def test_pipeline_produces_summary_and_categories(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            run(YEARS, local_fetch, output, PROCESSED_AT)
+            self.assert_output_files(output)
+
+            summaries = {
+                year: json.loads((output / f"summary_{year}.json").read_text(encoding="utf-8"))
+                for year in YEARS
+            }
+            categories = {
+                year: json.loads(
+                    (output / f"categories_{year}.json").read_text(encoding="utf-8")
+                )
+                for year in YEARS
+            }
+            raw_output = "".join(
+                path.read_text(encoding="utf-8") for path in sorted(output.iterdir())
+            )
+            self.assert_deterministic(output)
+
+        self.assert_summaries(summaries)
+        self.assert_categories_2025(categories[2025])
+        self.assert_categories_other_years(categories)
+        self.assert_excluded_values(raw_output)
+
+    def assert_output_files(self, output: Path) -> None:
+        expected = {
+            f"{kind}_{year}.json" for year in YEARS for kind in ("summary", "categories")
+        }
+        self.assertEqual({path.name for path in output.iterdir()}, expected)
+
+    def assert_deterministic(self, output: Path) -> None:
+        second = output / "second"
+        run(YEARS, local_fetch, second, PROCESSED_AT)
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in output.iterdir() if path.is_file()},
+            {path.name: path.read_bytes() for path in second.iterdir() if path.is_file()},
+        )
+
+    def assert_summaries(self, summaries: dict[int, dict]) -> None:
+        self.assertEqual(
+            summaries[2025],
+            {
+                "year": 2025,
+                "total_revenue": "5800.00",
+                "previous_year_revenue": "9000.00",
+                "revenue_change_percent": -35.56,
+                "total_paid": "4220.00",
+                "executed_percent": 72.76,
+                "balance": "1580.00",
+                "processed_at": "2026-12-01T15:00:00Z",
+                "source_last_modified": "2026-11-25T10:30:00Z",
+            },
+        )
+        self.assertEqual(summaries[2024]["total_revenue"], "9000.00")
+        self.assertEqual(summaries[2024]["total_paid"], "100.00")
+        self.assertIsNone(summaries[2024]["previous_year_revenue"])
+        self.assertIsNone(summaries[2024]["revenue_change_percent"])
+        self.assertEqual(summaries[2026]["total_revenue"], "100.00")
+        self.assertEqual(summaries[2026]["previous_year_revenue"], "5800.00")
+
+    def assert_categories_2025(self, categories: dict) -> None:
+        self.assertEqual(categories["year"], 2025)
+        self.assertEqual(
+            categories["largest"],
+            [
+                category(
+                    "SAÚDE",
+                    "1750.00",
+                    41.77,
+                    [
+                        ("11111111000191", "1000.00"),
+                        ("22222222000192", "500.00"),
+                        ("44444444000194", "300.00"),
+                        ("55555555000195", "100.00"),
+                        ("66666666000196", "50.00"),
+                    ],
+                ),
+                category("SANEAMENTO", "1200.00", 28.64, [("12121212000100", "1200.00")]),
+                category("EDUCAÇÃO", "800.00", 19.09, [("77777777000197", "800.00")]),
+                category("URBANISMO", "400.00", 9.55, [("88888888000198", "400.00")]),
+                category(
+                    "ASSISTÊNCIA SOCIAL", "100.00", 2.39, [("99999999000199", "100.00")]
+                ),
+            ],
+        )
+        self.assertEqual(
+            categories["smallest"],
+            [
+                category(
+                    "AGRICULTURA", "-60.00", -1.43, [("10101010000101", "-60.00")]
+                ),
+                category(
+                    "ASSISTÊNCIA SOCIAL", "100.00", 2.39, [("99999999000199", "100.00")]
+                ),
+                category("URBANISMO", "400.00", 9.55, [("88888888000198", "400.00")]),
+                category("EDUCAÇÃO", "800.00", 19.09, [("77777777000197", "800.00")]),
+                category("SANEAMENTO", "1200.00", 28.64, [("12121212000100", "1200.00")]),
+            ],
+        )
+
+    def assert_categories_other_years(self, categories: dict[int, dict]) -> None:
+        for year, paid in ((2024, "100.00"), (2026, "50.00")):
+            expected = [
+                category("SAÚDE", paid, 100.0, [("11111111000191", paid)])
+            ]
+            self.assertEqual(categories[year]["year"], year)
+            self.assertEqual(categories[year]["largest"], expected)
+            self.assertEqual(categories[year]["smallest"], expected)
+
+    def assert_excluded_values(self, raw_output: str) -> None:
+        for excluded in (
+            "999.999,99",
+            "888.888,88",
+            "777.777,77",
+            "666.666,66",
+            "444678",
+            "ATENÇÃO BÁSICA",
+            '"category": "CULTURA"',
+        ):
+            self.assertNotIn(excluded, raw_output)
+
+
+if __name__ == "__main__":
+    unittest.main()

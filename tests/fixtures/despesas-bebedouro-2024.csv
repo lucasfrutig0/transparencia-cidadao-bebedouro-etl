@@ -1,0 +1,2 @@
+id_despesa_detalhe;ano_exercicio;ds_municipio;ds_orgao;mes_referencia;mes_ref_extenso;tp_despesa;nr_empenho;identificador_despesa;ds_despesa;dt_emissao_despesa;vl_despesa;ds_funcao_governo;ds_subfuncao_governo;cd_programa;ds_programa;cd_acao;ds_acao;ds_fonte_recurso;ds_cd_aplicacao_fixo;ds_modalidade_lic;ds_elemento;historico_despesa
+1;2024;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 11111111000191;Despesa de exemplo;01/01/2024;100,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;

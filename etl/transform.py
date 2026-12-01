@@ -34,15 +34,19 @@ def _paid_rows(data: YearData):
             yield row
 
 
-def _supplier_rows(data: YearData):
-    for row in _paid_rows(data):
+def _cnpj_rows(data: YearData, rows):
+    for row in rows:
         cnpj = supplier_cnpj(row["identificador_despesa"])
         if cnpj is not None:
             yield cnpj, row
 
 
+def _paid_supplier_rows(data: YearData):
+    return _cnpj_rows(data, _paid_rows(data))
+
+
 def supplier_cnpjs(data: YearData) -> set[str]:
-    return {cnpj for cnpj, _ in _supplier_rows(data)}
+    return {cnpj for cnpj, _ in _paid_supplier_rows(data)}
 
 
 def _money_string(value: Decimal) -> str:
@@ -89,7 +93,7 @@ def categories(data: YearData, year: int) -> dict:
     totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
     suppliers: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(lambda: ZERO))
 
-    for cnpj, row in _supplier_rows(data):
+    for cnpj, row in _paid_supplier_rows(data):
         category = row["ds_funcao_governo"]
         amount = parse_money(row["vl_despesa"])
         totals[category] += amount
@@ -133,7 +137,7 @@ def _expense_detail(row: dict[str, str]) -> dict:
     }
 
 
-def _first_empenho(expenses: list[dict]) -> date | None:
+def _first_issue_date(expenses: list[dict]) -> date | None:
     dates = []
     for expense in expenses:
         try:
@@ -153,7 +157,7 @@ def _recent_company(company: dict, expenses: list[dict]) -> bool:
         opening = date.fromisoformat(value[:10])
     except ValueError:
         return False
-    first = _first_empenho(expenses)
+    first = _first_issue_date(expenses)
     if first is None:
         return False
     return timedelta(0) <= first - opening < timedelta(days=365)
@@ -162,8 +166,9 @@ def _recent_company(company: dict, expenses: list[dict]) -> bool:
 def suppliers(data: YearData, year: int, companies: dict[str, dict]) -> dict:
     totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
     details: dict[str, list[dict]] = defaultdict(list)
-    for cnpj, row in _supplier_rows(data):
+    for cnpj, row in _paid_supplier_rows(data):
         totals[cnpj] += parse_money(row["vl_despesa"])
+    for cnpj, row in _cnpj_rows(data, data.expenses):
         details[cnpj].append(_expense_detail(row))
 
     ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[:20]

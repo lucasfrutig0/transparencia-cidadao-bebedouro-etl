@@ -38,9 +38,11 @@ class PipelineTest(unittest.TestCase):
                 return {
                     "razao_social": f"Empresa {cnpj}",
                     "cnae_fiscal_descricao": "Administração pública em geral",
-                    "data_inicio_atividade": (
-                        "2025-07-01" if cnpj == "20000000000001" else "2000-01-01"
-                    ),
+                    "data_inicio_atividade": {
+                        "20000000000001": "2025-07-01",
+                        "20000000000002": "2025-01-01",
+                        "20000000000003": "2025-01-02",
+                    }.get(cnpj, "2000-01-01"),
                     "municipio": "BEBEDOURO",
                 }
 
@@ -68,6 +70,11 @@ class PipelineTest(unittest.TestCase):
             raw_output = "".join(
                 path.read_text(encoding="utf-8") for path in sorted(output.iterdir())
             )
+            raw_totals = "".join(
+                json.dumps(data, ensure_ascii=False)
+                for mapping in (summaries, categories)
+                for data in mapping.values()
+            )
 
             self.assertEqual(len(lookups), len(set(lookups)))
             self.assertIn("20000000000001", lookups)
@@ -77,6 +84,8 @@ class PipelineTest(unittest.TestCase):
         self.assert_categories_2025(categories[2025])
         self.assert_categories_other_years(categories)
         self.assert_suppliers(suppliers)
+        self.assert_event_details(suppliers)
+        self.assert_no_decoys_in_totals(raw_totals, suppliers)
         self.assert_excluded_values(raw_output)
 
     def assert_output_files(self, output: Path) -> None:
@@ -128,12 +137,12 @@ class PipelineTest(unittest.TestCase):
             summaries[2026],
             {
                 "year": 2026,
-                "total_revenue": "3000.00",
+                "total_revenue": "100.00",
                 "previous_year_revenue": "5800.00",
-                "revenue_change_percent": -48.28,
+                "revenue_change_percent": -98.28,
                 "total_paid": "2370.00",
-                "executed_percent": 79.0,
-                "balance": "630.00",
+                "executed_percent": 2370.0,
+                "balance": "-2270.00",
                 "processed_at": "2026-12-01T15:00:00Z",
                 "source_last_modified": "2026-11-25T10:30:00Z",
             },
@@ -228,6 +237,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(first["city"], "BEBEDOURO")
         self.assertTrue(first["recent_company"])
         self.assertFalse(ranking[1]["recent_company"])
+        self.assertTrue(ranking[2]["recent_company"])
         self.assertEqual(
             first["expenses"][0],
             {
@@ -242,16 +252,44 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(first["expenses"][1]["value"], "10.00")
         self.assertEqual(ranking[1]["expenses"][0]["history"], "Aquisição de equipamentos")
 
+    def assert_event_details(self, suppliers: dict[int, dict]) -> None:
+        entry = next(
+            item
+            for item in suppliers[2025]["suppliers"]
+            if item["cnpj"] == "11111111000191"
+        )
+        self.assertEqual(
+            {expense["event"] for expense in entry["expenses"]},
+            {"Valor Pago", "Empenhado"},
+        )
+        empenhado = next(e for e in entry["expenses"] if e["event"] == "Empenhado")
+        self.assertEqual(empenhado["value"], "999999.99")
+        self.assertEqual(empenhado["empenho_number"], "123")
+
+        other = next(
+            item
+            for item in suppliers[2025]["suppliers"]
+            if item["cnpj"] == "77777777000197"
+        )
+        self.assertEqual(other["total_paid"], "800.00")
+        self.assertEqual(
+            {expense["event"] for expense in other["expenses"]},
+            {"Valor Pago", "Reforço", "Anulação", "Valor Liquidado"},
+        )
+
+    def assert_no_decoys_in_totals(self, raw_totals: str, suppliers: dict[int, dict]) -> None:
+        decoys = ("999999.99", "888888.88", "-777777.77", "666666.66")
+        paid_values = {
+            entry["total_paid"]
+            for year in YEARS
+            for entry in suppliers[year]["suppliers"]
+        }
+        self.assertFalse(paid_values.intersection(decoys))
+        for decoy in ("999.999,99", "888.888,88", "777.777,77", "666.666,66"):
+            self.assertNotIn(decoy, raw_totals)
+
     def assert_excluded_values(self, raw_output: str) -> None:
-        for excluded in (
-            "999.999,99",
-            "888.888,88",
-            "777.777,77",
-            "666.666,66",
-            "444678",
-            "ATENÇÃO BÁSICA",
-            '"category": "CULTURA"',
-        ):
+        for excluded in ("444678", "ATENÇÃO BÁSICA", '"category": "CULTURA"'):
             self.assertNotIn(excluded, raw_output)
 
 

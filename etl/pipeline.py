@@ -11,7 +11,7 @@ from .transform import categories, supplier_cnpjs, suppliers, summary
 CompanyLookup = Callable[[str], dict]
 
 
-def _write(path: Path, data: dict) -> None:
+def _write(path: Path, data: dict | list) -> None:
     path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -58,3 +58,6 @@ def run(
         _write(output_dir / f"summary_{year}.json", summary(data_by_year, year, processed_at))
         _write(output_dir / f"categories_{year}.json", categories(data, year))
         _write(output_dir / f"suppliers_{year}.json", suppliers(data, year, cache))
+
+    # The official API has no municipality filter and returned no Bebedouro amendments.
+    _write(output_dir / "amendments.json", [])

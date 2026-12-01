@@ -55,6 +55,7 @@ class PipelineTest(unittest.TestCase):
                 cache_path=cache_path,
             )
             self.assert_output_files(output)
+            self.assert_amendments(output)
 
             def read(kind: str) -> dict[int, dict]:
                 return {
@@ -93,8 +94,13 @@ class PipelineTest(unittest.TestCase):
             f"{kind}_{year}.json"
             for year in YEARS
             for kind in ("summary", "categories", "suppliers")
-        }
+        } | {"amendments.json"}
         self.assertEqual({path.name for path in output.iterdir()}, expected)
+
+    def assert_amendments(self, output: Path) -> None:
+        self.assertEqual(
+            json.loads((output / "amendments.json").read_text(encoding="utf-8")), []
+        )
 
     def assert_deterministic(
         self, output: Path, lookup, lookups: list[str], cache_path: Path, first_lookup_count: int

@@ -47,8 +47,10 @@ Regras do contrato:
 
 - `summary_YYYY.json`: `year`, `total_revenue`, `previous_year_revenue` (`null` em 2024, sem ano anterior no recorte), `revenue_change_percent`, `total_paid`, `executed_percent`, `balance`, `processed_at` e `source_last_modified`.
 - `categories_YYYY.json`: `year`, `largest` e `smallest` (até 5 categorias cada). Cada categoria traz `category`, `total_paid`, `share_percent` e `suppliers` (até 5, com `cnpj` e `total_paid`).
+- `suppliers_YYYY.json`: `year` e `suppliers` (até 20). Cada item traz `position`, `cnpj`, `name`, `cnae`, `total_paid`, `share_percent`, `opening_date`, `city`, `recent_company` e `expenses` (com `history`, `empenho_number`, `agency`, `issue_date`, `event` e `value`).
 - Valores monetários são strings decimais exatas (ex.: `"507554814.63"`), sem separador de milhar; percentuais são números e datas são ISO-8601 UTC com `Z`.
 - Os totais do sumário incluem todo **Valor Pago**; os rankings incluem somente registros com CNPJ.
+- O enriquecimento usa `cache/cnpjs.json`: um CNPJ já presente não gera nova consulta à BrasilAPI entre execuções.
 
 ## Decisões relacionadas
 

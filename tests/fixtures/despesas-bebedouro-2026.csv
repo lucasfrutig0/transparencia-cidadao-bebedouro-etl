@@ -1,2 +1,24 @@
 id_despesa_detalhe;ano_exercicio;ds_municipio;ds_orgao;mes_referencia;mes_ref_extenso;tp_despesa;nr_empenho;identificador_despesa;ds_despesa;dt_emissao_despesa;vl_despesa;ds_funcao_governo;ds_subfuncao_governo;cd_programa;ds_programa;cd_acao;ds_acao;ds_fonte_recurso;ds_cd_aplicacao_fixo;ds_modalidade_lic;ds_elemento;historico_despesa
 1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 11111111000191;Despesa de exemplo;01/01/2026;50,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000001;Despesa de exemplo;15/06/2026;210,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000002;Despesa de exemplo;01/01/2026;200,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;Aquisição de equipamentos
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000003;Despesa de exemplo;01/01/2026;190,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000004;Despesa de exemplo;01/01/2026;180,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000005;Despesa de exemplo;01/01/2026;170,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000006;Despesa de exemplo;01/01/2026;160,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000007;Despesa de exemplo;01/01/2026;150,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000008;Despesa de exemplo;01/01/2026;140,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000009;Despesa de exemplo;01/01/2026;130,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000010;Despesa de exemplo;01/01/2026;120,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000011;Despesa de exemplo;01/01/2026;110,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000012;Despesa de exemplo;01/01/2026;100,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000013;Despesa de exemplo;01/01/2026;90,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000014;Despesa de exemplo;01/01/2026;80,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000015;Despesa de exemplo;01/01/2026;70,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000016;Despesa de exemplo;01/01/2026;60,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000017;Despesa de exemplo;01/01/2026;50,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000018;Despesa de exemplo;01/01/2026;40,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000019;Despesa de exemplo;01/01/2026;30,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000020;Despesa de exemplo;01/01/2026;20,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000021;Despesa de exemplo;01/01/2026;10,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;
+1;2026;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 20000000000001;Despesa de exemplo;20/06/2026;10,00;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;

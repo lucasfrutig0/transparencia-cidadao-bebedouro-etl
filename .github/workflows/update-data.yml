@@ -1,0 +1,58 @@
+name: Update data
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ETL
+        uses: actions/checkout@v4
+
+      - name: Checkout Web
+        uses: actions/checkout@v4
+        with:
+          repository: lucasfrutig0/transparencia-cidadao-bebedouro-web
+          path: web
+          ssh-key: ${{ secrets.WEB_DEPLOY_KEY }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ETL
+        env:
+          # Feeds the chave-api-dados header of the Portal API; never echoed to logs.
+          PORTAL_API_KEY: ${{ secrets.PORTAL_API_KEY }}
+        run: python -m etl
+
+      - name: Publish changed JSON files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          from etl.publish import publish
+
+          publish(Path("output"), Path("web/public/data"))
+          PY
+
+      - name: Commit and push
+        working-directory: web
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          if git diff --cached --quiet; then
+            echo "No data changes; skipping commit and push."
+          else
+            git commit -m "chore: update data"
+            git push origin HEAD:main
+          fi

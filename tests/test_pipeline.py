@@ -4,10 +4,10 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+from etl.config import YEARS
 from etl.pipeline import run
 
 FIXTURES = Path(__file__).parent / "fixtures"
-YEARS = (2024, 2025, 2026)
 PROCESSED_AT = datetime(2026, 12, 1, 15, tzinfo=timezone.utc)
 SOURCE_MODIFIED = datetime(2026, 11, 25, 10, 30, tzinfo=timezone.utc)
 
@@ -31,30 +31,43 @@ class PipelineTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             run(YEARS, local_fetch, output, PROCESSED_AT)
-
-            expected_files = {
-                f"{kind}_{year}.json" for year in YEARS for kind in ("summary", "categories")
-            }
-            self.assertEqual({path.name for path in output.iterdir()}, expected_files)
+            self.assert_output_files(output)
 
             summaries = {
                 year: json.loads((output / f"summary_{year}.json").read_text(encoding="utf-8"))
                 for year in YEARS
             }
-            categories_2025 = json.loads(
-                (output / "categories_2025.json").read_text(encoding="utf-8")
-            )
+            categories = {
+                year: json.loads(
+                    (output / f"categories_{year}.json").read_text(encoding="utf-8")
+                )
+                for year in YEARS
+            }
             raw_output = "".join(
                 path.read_text(encoding="utf-8") for path in sorted(output.iterdir())
             )
+            self.assert_deterministic(output)
 
-            second = output / "second"
-            run(YEARS, local_fetch, second, PROCESSED_AT)
-            self.assertEqual(
-                {path.name: path.read_bytes() for path in output.iterdir() if path.is_file()},
-                {path.name: path.read_bytes() for path in second.iterdir() if path.is_file()},
-            )
+        self.assert_summaries(summaries)
+        self.assert_categories_2025(categories[2025])
+        self.assert_categories_other_years(categories)
+        self.assert_excluded_values(raw_output)
 
+    def assert_output_files(self, output: Path) -> None:
+        expected = {
+            f"{kind}_{year}.json" for year in YEARS for kind in ("summary", "categories")
+        }
+        self.assertEqual({path.name for path in output.iterdir()}, expected)
+
+    def assert_deterministic(self, output: Path) -> None:
+        second = output / "second"
+        run(YEARS, local_fetch, second, PROCESSED_AT)
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in output.iterdir() if path.is_file()},
+            {path.name: path.read_bytes() for path in second.iterdir() if path.is_file()},
+        )
+
+    def assert_summaries(self, summaries: dict[int, dict]) -> None:
         self.assertEqual(
             summaries[2025],
             {
@@ -62,9 +75,9 @@ class PipelineTest(unittest.TestCase):
                 "total_revenue": "5800.00",
                 "previous_year_revenue": "9000.00",
                 "revenue_change_percent": -35.56,
-                "total_paid": "4340.00",
-                "executed_percent": 74.83,
-                "balance": "1460.00",
+                "total_paid": "4220.00",
+                "executed_percent": 72.76,
+                "balance": "1580.00",
                 "processed_at": "2026-12-01T15:00:00Z",
                 "source_last_modified": "2026-11-25T10:30:00Z",
             },
@@ -76,48 +89,56 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(summaries[2026]["total_revenue"], "100.00")
         self.assertEqual(summaries[2026]["previous_year_revenue"], "5800.00")
 
+    def assert_categories_2025(self, categories: dict) -> None:
+        self.assertEqual(categories["year"], 2025)
         self.assertEqual(
-            categories_2025,
-            {
-                "year": 2025,
-                "largest": [
-                    category(
-                        "SAÚDE",
-                        "1750.00",
-                        40.6,
-                        [
-                            ("11111111000191", "1000.00"),
-                            ("22222222000192", "500.00"),
-                            ("44444444000194", "300.00"),
-                            ("55555555000195", "100.00"),
-                            ("66666666000196", "50.00"),
-                        ],
-                    ),
-                    category("SANEAMENTO", "1200.00", 27.84, [("12121212000100", "1200.00")]),
-                    category("EDUCAÇÃO", "800.00", 18.56, [("77777777000197", "800.00")]),
-                    category("URBANISMO", "400.00", 9.28, [("88888888000198", "400.00")]),
-                    category(
-                        "ASSISTÊNCIA SOCIAL",
-                        "100.00",
-                        2.32,
-                        [("99999999000199", "100.00")],
-                    ),
-                ],
-                "smallest": [
-                    category("AGRICULTURA", "60.00", 1.39, [("10101010000101", "60.00")]),
-                    category(
-                        "ASSISTÊNCIA SOCIAL",
-                        "100.00",
-                        2.32,
-                        [("99999999000199", "100.00")],
-                    ),
-                    category("URBANISMO", "400.00", 9.28, [("88888888000198", "400.00")]),
-                    category("EDUCAÇÃO", "800.00", 18.56, [("77777777000197", "800.00")]),
-                    category("SANEAMENTO", "1200.00", 27.84, [("12121212000100", "1200.00")]),
-                ],
-            },
+            categories["largest"],
+            [
+                category(
+                    "SAÚDE",
+                    "1750.00",
+                    41.77,
+                    [
+                        ("11111111000191", "1000.00"),
+                        ("22222222000192", "500.00"),
+                        ("44444444000194", "300.00"),
+                        ("55555555000195", "100.00"),
+                        ("66666666000196", "50.00"),
+                    ],
+                ),
+                category("SANEAMENTO", "1200.00", 28.64, [("12121212000100", "1200.00")]),
+                category("EDUCAÇÃO", "800.00", 19.09, [("77777777000197", "800.00")]),
+                category("URBANISMO", "400.00", 9.55, [("88888888000198", "400.00")]),
+                category(
+                    "ASSISTÊNCIA SOCIAL", "100.00", 2.39, [("99999999000199", "100.00")]
+                ),
+            ],
+        )
+        self.assertEqual(
+            categories["smallest"],
+            [
+                category(
+                    "AGRICULTURA", "-60.00", -1.43, [("10101010000101", "-60.00")]
+                ),
+                category(
+                    "ASSISTÊNCIA SOCIAL", "100.00", 2.39, [("99999999000199", "100.00")]
+                ),
+                category("URBANISMO", "400.00", 9.55, [("88888888000198", "400.00")]),
+                category("EDUCAÇÃO", "800.00", 19.09, [("77777777000197", "800.00")]),
+                category("SANEAMENTO", "1200.00", 28.64, [("12121212000100", "1200.00")]),
+            ],
         )
 
+    def assert_categories_other_years(self, categories: dict[int, dict]) -> None:
+        for year, paid in ((2024, "100.00"), (2026, "50.00")):
+            expected = [
+                category("SAÚDE", paid, 100.0, [("11111111000191", paid)])
+            ]
+            self.assertEqual(categories[year]["year"], year)
+            self.assertEqual(categories[year]["largest"], expected)
+            self.assertEqual(categories[year]["smallest"], expected)
+
+    def assert_excluded_values(self, raw_output: str) -> None:
         for excluded in (
             "999.999,99",
             "888.888,88",
@@ -125,6 +146,7 @@ class PipelineTest(unittest.TestCase):
             "666.666,66",
             "444678",
             "ATENÇÃO BÁSICA",
+            '"category": "CULTURA"',
         ):
             self.assertNotIn(excluded, raw_output)
 

@@ -88,10 +88,10 @@ def categories(data: YearData, year: int) -> dict:
         suppliers[category][cnpj] += amount
 
     ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
-    nonzero = [(category, amount) for category, amount in ranked if amount > ZERO]
+    nonzero = [(category, amount) for category, amount in ranked if amount != ZERO]
     total_paid = sum(totals.values(), ZERO)
 
-    def entry(category: str, amount: Decimal) -> dict:
+    def category_entry(category: str, amount: Decimal) -> dict:
         top_suppliers = sorted(
             suppliers[category].items(), key=lambda item: (-item[1], item[0])
         )[:5]
@@ -107,6 +107,8 @@ def categories(data: YearData, year: int) -> dict:
 
     return {
         "year": year,
-        "largest": [entry(category, amount) for category, amount in ranked[:5]],
-        "smallest": [entry(category, amount) for category, amount in reversed(nonzero[-5:])],
+        "largest": [category_entry(category, amount) for category, amount in nonzero[:5]],
+        "smallest": [
+            category_entry(category, amount) for category, amount in reversed(nonzero[-5:])
+        ],
     }

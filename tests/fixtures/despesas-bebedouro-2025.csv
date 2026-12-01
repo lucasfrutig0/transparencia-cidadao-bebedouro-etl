@@ -10,7 +10,7 @@ id_despesa_detalhe;ano_exercicio;ds_municipio;ds_orgao;mes_referencia;mes_ref_ex
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 77777777000197;Despesa de exemplo;01/01/2025;800,00;EDUCAÇÃO;ATENÇÃO BÁSICA;;;;;;;;;
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 88888888000198;Despesa de exemplo;01/01/2025;400,00;URBANISMO;ATENÇÃO BÁSICA;;;;;;;;;
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 99999999000199;Despesa de exemplo;01/01/2025;100,00;ASSISTÊNCIA SOCIAL;ATENÇÃO BÁSICA;;;;;;;;;
-1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 10101010000101;Despesa de exemplo;01/01/2025;60,00;AGRICULTURA;ATENÇÃO BÁSICA;;;;;;;;;
+1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 10101010000101;Despesa de exemplo;01/01/2025;-60,00;AGRICULTURA;ATENÇÃO BÁSICA;;;;;;;;;
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 13131313000101;Despesa de exemplo;01/01/2025;100,00;CULTURA;ATENÇÃO BÁSICA;;;;;;;;;
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Valor Pago;123;CNPJ - PESSOA JURÍDICA - 13131313000101;Despesa de exemplo;01/01/2025;-100,00;CULTURA;ATENÇÃO BÁSICA;;;;;;;;;
 1;2025;Bebedouro;SAÚDE;1;Janeiro;Empenhado;123;CNPJ - PESSOA JURÍDICA - 11111111000191;Despesa de exemplo;01/01/2025;999.999,99;SAÚDE;ATENÇÃO BÁSICA;;;;;;;;;

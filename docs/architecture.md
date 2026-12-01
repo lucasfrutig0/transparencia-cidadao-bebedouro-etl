@@ -43,6 +43,13 @@ Regras do contrato:
 - As duas datas do sumário são ISO-8601 em UTC. A data de processamento indica quando o ETL rodou; a data da fonte indica quando o TCESP publicou os CSVs. O Frontend deve mostrar as duas, para não sugerir que os números mudam diariamente.
 - `amendments.json` é publicado como lista vazia enquanto a fonte oficial não fornecer emendas filtradas por município.
 
+### Campos dos JSONs gerados
+
+- `summary_YYYY.json`: `year`, `total_revenue`, `previous_year_revenue` (`null` em 2024, sem ano anterior no recorte), `revenue_change_percent`, `total_paid`, `executed_percent`, `balance`, `processed_at` e `source_last_modified`.
+- `categories_YYYY.json`: `year`, `largest` e `smallest` (até 5 categorias cada). Cada categoria traz `category`, `total_paid`, `share_percent` e `suppliers` (até 5, com `cnpj` e `total_paid`).
+- Valores monetários são strings decimais exatas (ex.: `"507554814.63"`), sem separador de milhar; percentuais são números e datas são ISO-8601 UTC com `Z`.
+- Os totais do sumário incluem todo **Valor Pago**; os rankings incluem somente registros com CNPJ.
+
 ## Decisões relacionadas
 
 - [ADR-0001 — API somente leitura, sem banco de dados](./adr/0001-api-read-only.md)

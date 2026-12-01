@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from .config import PAID_EVENT, normalize_event
@@ -32,6 +32,21 @@ def _paid_rows(data: YearData):
     for row in data.expenses:
         if normalize_event(row["tp_despesa"]) == PAID_EVENT:
             yield row
+
+
+def _cnpj_rows(data: YearData, rows):
+    for row in rows:
+        cnpj = supplier_cnpj(row["identificador_despesa"])
+        if cnpj is not None:
+            yield cnpj, row
+
+
+def _paid_supplier_rows(data: YearData):
+    return _cnpj_rows(data, _paid_rows(data))
+
+
+def supplier_cnpjs(data: YearData) -> set[str]:
+    return {cnpj for cnpj, _ in _paid_supplier_rows(data)}
 
 
 def _money_string(value: Decimal) -> str:
@@ -78,10 +93,7 @@ def categories(data: YearData, year: int) -> dict:
     totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
     suppliers: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(lambda: ZERO))
 
-    for row in _paid_rows(data):
-        cnpj = supplier_cnpj(row["identificador_despesa"])
-        if cnpj is None:
-            continue
+    for cnpj, row in _paid_supplier_rows(data):
         category = row["ds_funcao_governo"]
         amount = parse_money(row["vl_despesa"])
         totals[category] += amount
@@ -110,5 +122,77 @@ def categories(data: YearData, year: int) -> dict:
         "largest": [category_entry(category, amount) for category, amount in nonzero[:5]],
         "smallest": [
             category_entry(category, amount) for category, amount in reversed(nonzero[-5:])
+        ],
+    }
+
+
+def _expense_detail(row: dict[str, str]) -> dict:
+    return {
+        "history": row["historico_despesa"],
+        "empenho_number": row["nr_empenho"],
+        "agency": row["ds_orgao"],
+        "issue_date": row["dt_emissao_despesa"],
+        "event": normalize_event(row["tp_despesa"]),
+        "value": _money_string(parse_money(row["vl_despesa"])),
+    }
+
+
+def _first_issue_date(expenses: list[dict]) -> date | None:
+    dates = []
+    for expense in expenses:
+        try:
+            dates.append(
+                datetime.strptime(expense["issue_date"].strip(), "%d/%m/%Y").date()
+            )
+        except (ValueError, AttributeError):
+            continue
+    return min(dates) if dates else None
+
+
+def _recent_company(company: dict, expenses: list[dict]) -> bool:
+    value = company.get("opening_date", "")
+    if not value:
+        return False
+    try:
+        opening = date.fromisoformat(value[:10])
+    except ValueError:
+        return False
+    first = _first_issue_date(expenses)
+    if first is None:
+        return False
+    return timedelta(0) <= first - opening < timedelta(days=365)
+
+
+def suppliers(data: YearData, year: int, companies: dict[str, dict]) -> dict:
+    totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    details: dict[str, list[dict]] = defaultdict(list)
+    for cnpj, row in _paid_supplier_rows(data):
+        totals[cnpj] += parse_money(row["vl_despesa"])
+    for cnpj, row in _cnpj_rows(data, data.expenses):
+        details[cnpj].append(_expense_detail(row))
+
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[:20]
+    total_paid = sum(totals.values(), ZERO)
+
+    def supplier_entry(position: int, cnpj: str, amount: Decimal) -> dict:
+        company = companies.get(cnpj, {})
+        return {
+            "position": position,
+            "cnpj": cnpj,
+            "name": company.get("name", ""),
+            "cnae": company.get("cnae", ""),
+            "total_paid": _money_string(amount),
+            "share_percent": _percent(amount, total_paid),
+            "opening_date": company.get("opening_date", ""),
+            "city": company.get("city", ""),
+            "recent_company": _recent_company(company, details[cnpj]),
+            "expenses": details[cnpj],
+        }
+
+    return {
+        "year": year,
+        "suppliers": [
+            supplier_entry(position, cnpj, amount)
+            for position, (cnpj, amount) in enumerate(ranked, start=1)
         ],
     }

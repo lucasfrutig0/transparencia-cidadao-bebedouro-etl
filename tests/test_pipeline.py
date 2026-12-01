@@ -29,39 +29,86 @@ def category(name: str, paid: str, share: float, suppliers: list[tuple[str, str]
 class PipelineTest(unittest.TestCase):
     def test_pipeline_produces_summary_and_categories(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory)
-            run(YEARS, local_fetch, output, PROCESSED_AT)
+            output = Path(directory) / "output"
+            cache_path = Path(directory) / "cache.json"
+            lookups: list[str] = []
+
+            def lookup(cnpj: str) -> dict:
+                lookups.append(cnpj)
+                return {
+                    "razao_social": f"Empresa {cnpj}",
+                    "cnae_fiscal_descricao": "Administração pública em geral",
+                    "data_inicio_atividade": {
+                        "20000000000001": "2025-07-01",
+                        "20000000000002": "2025-01-01",
+                        "20000000000003": "2025-01-02",
+                    }.get(cnpj, "2000-01-01"),
+                    "municipio": "BEBEDOURO",
+                }
+
+            run(
+                YEARS,
+                local_fetch,
+                output,
+                PROCESSED_AT,
+                cnpj_lookup=lookup,
+                cache_path=cache_path,
+            )
             self.assert_output_files(output)
 
-            summaries = {
-                year: json.loads((output / f"summary_{year}.json").read_text(encoding="utf-8"))
-                for year in YEARS
-            }
-            categories = {
-                year: json.loads(
-                    (output / f"categories_{year}.json").read_text(encoding="utf-8")
-                )
-                for year in YEARS
-            }
+            def read(kind: str) -> dict[int, dict]:
+                return {
+                    year: json.loads(
+                        (output / f"{kind}_{year}.json").read_text(encoding="utf-8")
+                    )
+                    for year in YEARS
+                }
+
+            summaries = read("summary")
+            categories = read("categories")
+            suppliers = read("suppliers")
             raw_output = "".join(
                 path.read_text(encoding="utf-8") for path in sorted(output.iterdir())
             )
-            self.assert_deterministic(output)
+            raw_totals = "".join(
+                json.dumps(data, ensure_ascii=False)
+                for mapping in (summaries, categories)
+                for data in mapping.values()
+            )
+
+            self.assertEqual(len(lookups), len(set(lookups)))
+            self.assertIn("20000000000001", lookups)
+            self.assert_deterministic(output, lookup, lookups, cache_path, len(lookups))
 
         self.assert_summaries(summaries)
         self.assert_categories_2025(categories[2025])
         self.assert_categories_other_years(categories)
+        self.assert_suppliers(suppliers)
+        self.assert_event_details(suppliers)
+        self.assert_no_decoys_in_totals(raw_totals, suppliers)
         self.assert_excluded_values(raw_output)
 
     def assert_output_files(self, output: Path) -> None:
         expected = {
-            f"{kind}_{year}.json" for year in YEARS for kind in ("summary", "categories")
+            f"{kind}_{year}.json"
+            for year in YEARS
+            for kind in ("summary", "categories", "suppliers")
         }
         self.assertEqual({path.name for path in output.iterdir()}, expected)
 
-    def assert_deterministic(self, output: Path) -> None:
-        second = output / "second"
-        run(YEARS, local_fetch, second, PROCESSED_AT)
+    def assert_deterministic(
+        self, output: Path, lookup, lookups: list[str], cache_path: Path, first_lookup_count: int
+    ) -> None:
+        second = output.parent / "second"
+        run(
+            YEARS,
+            local_fetch,
+            second,
+            PROCESSED_AT,
+            cnpj_lookup=lookup,
+            cache_path=cache_path,
+        )
+        self.assertEqual(len(lookups), first_lookup_count)
         self.assertEqual(
             {path.name: path.read_bytes() for path in output.iterdir() if path.is_file()},
             {path.name: path.read_bytes() for path in second.iterdir() if path.is_file()},
@@ -86,8 +133,20 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(summaries[2024]["total_paid"], "100.00")
         self.assertIsNone(summaries[2024]["previous_year_revenue"])
         self.assertIsNone(summaries[2024]["revenue_change_percent"])
-        self.assertEqual(summaries[2026]["total_revenue"], "100.00")
-        self.assertEqual(summaries[2026]["previous_year_revenue"], "5800.00")
+        self.assertEqual(
+            summaries[2026],
+            {
+                "year": 2026,
+                "total_revenue": "100.00",
+                "previous_year_revenue": "5800.00",
+                "revenue_change_percent": -98.28,
+                "total_paid": "2370.00",
+                "executed_percent": 2370.0,
+                "balance": "-2270.00",
+                "processed_at": "2026-12-01T15:00:00Z",
+                "source_last_modified": "2026-11-25T10:30:00Z",
+            },
+        )
 
     def assert_categories_2025(self, categories: dict) -> None:
         self.assertEqual(categories["year"], 2025)
@@ -117,9 +176,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(
             categories["smallest"],
             [
-                category(
-                    "AGRICULTURA", "-60.00", -1.43, [("10101010000101", "-60.00")]
-                ),
+                category("AGRICULTURA", "-60.00", -1.43, [("10101010000101", "-60.00")]),
                 category(
                     "ASSISTÊNCIA SOCIAL", "100.00", 2.39, [("99999999000199", "100.00")]
                 ),
@@ -130,24 +187,109 @@ class PipelineTest(unittest.TestCase):
         )
 
     def assert_categories_other_years(self, categories: dict[int, dict]) -> None:
-        for year, paid in ((2024, "100.00"), (2026, "50.00")):
-            expected = [
-                category("SAÚDE", paid, 100.0, [("11111111000191", paid)])
-            ]
-            self.assertEqual(categories[year]["year"], year)
-            self.assertEqual(categories[year]["largest"], expected)
-            self.assertEqual(categories[year]["smallest"], expected)
+        self.assertEqual(categories[2024]["year"], 2024)
+        expected_2024 = [category("SAÚDE", "100.00", 100.0, [("11111111000191", "100.00")])]
+        self.assertEqual(categories[2024]["largest"], expected_2024)
+        self.assertEqual(categories[2024]["smallest"], expected_2024)
+
+        self.assertEqual(categories[2026]["year"], 2026)
+        self.assertEqual(
+            categories[2026]["largest"],
+            [
+                category(
+                    "SAÚDE",
+                    "2370.00",
+                    100.0,
+                    [
+                        ("20000000000001", "220.00"),
+                        ("20000000000002", "200.00"),
+                        ("20000000000003", "190.00"),
+                        ("20000000000004", "180.00"),
+                        ("20000000000005", "170.00"),
+                    ],
+                )
+            ],
+        )
+
+    def assert_suppliers(self, suppliers: dict[int, dict]) -> None:
+        self.assertEqual(suppliers[2024]["suppliers"][0]["total_paid"], "100.00")
+        self.assertEqual(suppliers[2025]["suppliers"][0]["total_paid"], "1200.00")
+
+        ranking = suppliers[2026]["suppliers"]
+        self.assertEqual(suppliers[2026]["year"], 2026)
+        self.assertEqual(len(ranking), 20)
+        self.assertEqual(
+            [(entry["cnpj"], entry["total_paid"]) for entry in ranking[:3]],
+            [
+                ("20000000000001", "220.00"),
+                ("20000000000002", "200.00"),
+                ("20000000000003", "190.00"),
+            ],
+        )
+        self.assertEqual(ranking[-1]["cnpj"], "20000000000019")
+
+        first = ranking[0]
+        self.assertEqual(first["position"], 1)
+        self.assertEqual(first["name"], "Empresa 20000000000001")
+        self.assertEqual(first["cnae"], "Administração pública em geral")
+        self.assertEqual(first["share_percent"], 9.28)
+        self.assertEqual(first["opening_date"], "2025-07-01")
+        self.assertEqual(first["city"], "BEBEDOURO")
+        self.assertTrue(first["recent_company"])
+        self.assertFalse(ranking[1]["recent_company"])
+        self.assertTrue(ranking[2]["recent_company"])
+        self.assertEqual(
+            first["expenses"][0],
+            {
+                "history": "",
+                "empenho_number": "123",
+                "agency": "SAÚDE",
+                "issue_date": "15/06/2026",
+                "event": "Valor Pago",
+                "value": "210.00",
+            },
+        )
+        self.assertEqual(first["expenses"][1]["value"], "10.00")
+        self.assertEqual(ranking[1]["expenses"][0]["history"], "Aquisição de equipamentos")
+
+    def assert_event_details(self, suppliers: dict[int, dict]) -> None:
+        entry = next(
+            item
+            for item in suppliers[2025]["suppliers"]
+            if item["cnpj"] == "11111111000191"
+        )
+        self.assertEqual(
+            {expense["event"] for expense in entry["expenses"]},
+            {"Valor Pago", "Empenhado"},
+        )
+        empenhado = next(e for e in entry["expenses"] if e["event"] == "Empenhado")
+        self.assertEqual(empenhado["value"], "999999.99")
+        self.assertEqual(empenhado["empenho_number"], "123")
+
+        other = next(
+            item
+            for item in suppliers[2025]["suppliers"]
+            if item["cnpj"] == "77777777000197"
+        )
+        self.assertEqual(other["total_paid"], "800.00")
+        self.assertEqual(
+            {expense["event"] for expense in other["expenses"]},
+            {"Valor Pago", "Reforço", "Anulação", "Valor Liquidado"},
+        )
+
+    def assert_no_decoys_in_totals(self, raw_totals: str, suppliers: dict[int, dict]) -> None:
+        decoys = ("999999.99", "888888.88", "-777777.77", "666666.66")
+        paid_values = {
+            entry["total_paid"]
+            for year in YEARS
+            for entry in suppliers[year]["suppliers"]
+        }
+        self.assertFalse(paid_values.intersection(decoys))
+        for decoy in ("999.999,99", "888.888,88", "777.777,77", "666.666,66"):
+            self.assertNotIn(decoy, raw_totals)
 
     def assert_excluded_values(self, raw_output: str) -> None:
-        for excluded in (
-            "999.999,99",
-            "888.888,88",
-            "777.777,77",
-            "666.666,66",
-            "444678",
-            "ATENÇÃO BÁSICA",
-            '"category": "CULTURA"',
-        ):
+        for excluded in ("444678", "ATENÇÃO BÁSICA", '"category": "CULTURA"'):
             self.assertNotIn(excluded, raw_output)
 
 

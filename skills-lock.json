@@ -36,6 +36,20 @@
       "skillPath": "skills/productivity/handoff/SKILL.md",
       "computedHash": "f60a2c3688379b7a306b3a7b8dd4120eab39da44c74fa2cb62d6424935f04aa7"
     },
+    "implement": {
+      "source": "mattpocock/skills",
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "computedHash": "43dc4210365127ca186694fea36940df3dd4d185a39c2b7eea8b1eeb9d730be6"
+    },
+    "retro": {
+      "source": "mattpocock/skills",
+      "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/retro/SKILL.md",
+      "computedHash": "e260aefb7b75b3548a3ee9883afbf8808e521f2e86feec92399617894f83b7c2"
+    },
     "setup-matt-pocock-skills": {
       "source": "mattpocock/skills",
       "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18",

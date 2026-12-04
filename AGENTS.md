@@ -21,6 +21,7 @@ Você deve priorizar código simples, legível e fácil de manter. Evite qualque
 ## Fluxo de Trabalho
 1. Antes de escrever código, planeje a solução com o menor número possível de arquivos e linhas alteradas.
 2. Após implementar, revise seu próprio código perguntando: *"É possível apagar algo ou simplificar esta lógica sem perder funcionalidade?"*
+3. Liste o q vc pulou, o q falhou e o q vc assumiu sem checar.
 
 ## Agent skills
 

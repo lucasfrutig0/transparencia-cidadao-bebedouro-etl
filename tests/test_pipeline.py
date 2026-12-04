@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -6,6 +7,7 @@ from pathlib import Path
 
 from etl.config import YEARS
 from etl.pipeline import run
+from etl.publish import publish
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PROCESSED_AT = datetime(2026, 12, 1, 15, tzinfo=timezone.utc)
@@ -55,6 +57,7 @@ class PipelineTest(unittest.TestCase):
                 cache_path=cache_path,
             )
             self.assert_output_files(output)
+            self.assert_amendments(output)
 
             def read(kind: str) -> dict[int, dict]:
                 return {
@@ -93,8 +96,13 @@ class PipelineTest(unittest.TestCase):
             f"{kind}_{year}.json"
             for year in YEARS
             for kind in ("summary", "categories", "suppliers")
-        }
+        } | {"amendments.json"}
         self.assertEqual({path.name for path in output.iterdir()}, expected)
+
+    def assert_amendments(self, output: Path) -> None:
+        self.assertEqual(
+            json.loads((output / "amendments.json").read_text(encoding="utf-8")), []
+        )
 
     def assert_deterministic(
         self, output: Path, lookup, lookups: list[str], cache_path: Path, first_lookup_count: int
@@ -291,6 +299,55 @@ class PipelineTest(unittest.TestCase):
     def assert_excluded_values(self, raw_output: str) -> None:
         for excluded in ("444678", "ATENÇÃO BÁSICA", '"category": "CULTURA"'):
             self.assertNotIn(excluded, raw_output)
+
+
+class PublishTest(unittest.TestCase):
+    def test_publish_skips_identical_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "output"
+            destination = Path(directory) / "web"
+            source.mkdir()
+            destination.mkdir()
+            files = {"summary_2026.json": "{}\n", "amendments.json": "[]\n"}
+            for name, body in files.items():
+                (source / name).write_text(body, encoding="utf-8")
+                target = destination / name
+                target.write_text(body, encoding="utf-8")
+                os.utime(target, (1000000000, 1000000000))
+
+            self.assertFalse(publish(source, destination))
+            self.assertEqual(
+                [
+                    (path.name, path.stat().st_mtime)
+                    for path in sorted(destination.iterdir())
+                ],
+                [
+                    ("amendments.json", 1000000000),
+                    ("summary_2026.json", 1000000000),
+                ],
+            )
+
+    def test_publish_copies_changed_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "output"
+            destination = Path(directory) / "web"
+            source.mkdir()
+            destination.mkdir()
+            (source / "summary_2026.json").write_text('{"year": 2026}\n', encoding="utf-8")
+            (source / "amendments.json").write_text("[]\n", encoding="utf-8")
+            (destination / "summary_2026.json").write_text(
+                '{"year": 2025}\n', encoding="utf-8"
+            )
+            unchanged = destination / "amendments.json"
+            unchanged.write_text("[]\n", encoding="utf-8")
+            os.utime(unchanged, (1000000000, 1000000000))
+
+            self.assertTrue(publish(source, destination))
+            self.assertEqual(
+                (destination / "summary_2026.json").read_text(encoding="utf-8"),
+                '{"year": 2026}\n',
+            )
+            self.assertEqual(unchanged.stat().st_mtime, 1000000000)
 
 
 if __name__ == "__main__":

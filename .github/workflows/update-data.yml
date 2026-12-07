@@ -29,9 +29,6 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run ETL
-        env:
-          # Feeds the chave-api-dados header of the Portal API; never echoed to logs.
-          PORTAL_API_KEY: ${{ secrets.PORTAL_API_KEY }}
         run: python -m etl
 
       - name: Publish changed JSON files

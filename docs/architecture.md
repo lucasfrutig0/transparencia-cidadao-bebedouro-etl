@@ -39,6 +39,7 @@ Regras do contrato:
 
 - `Categoria` é o campo `ds_funcao_governo` do CSV de despesas do TCESP (Saúde, Educação, Urbanismo...). `ds_subfuncao_governo` não é usada como categoria no MVP.
 - `Valor Pago` é a métrica principal de gasto. `Empenhado` aparece apenas no detalhe dos empenhos e nunca entra nas somas de saída de caixa.
+- O enriquecimento de Fornecedor consulta apenas os CNPJs do Top 20 de cada ano; as categorias publicam só CNPJ e valor, sem nome ou CNAE.
 - A API expõe seleção por ano, ordenação e paginação sobre esses arquivos; buscas fora dos agregados publicados exigem uma mudança de contrato.
 - As duas datas do sumário são ISO-8601 em UTC. A data de processamento indica quando os números publicados mudaram pela última vez, não a última execução do ETL; a data da fonte indica quando o TCESP publicou os CSVs. O Frontend deve mostrar as duas, para não sugerir que os números mudam diariamente.
 - `amendments.json` é publicado como lista vazia enquanto a fonte oficial não fornecer emendas filtradas por município.

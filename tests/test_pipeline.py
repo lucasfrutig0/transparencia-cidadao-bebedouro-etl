@@ -70,6 +70,14 @@ class PipelineTest(unittest.TestCase):
             summaries = read("summary")
             categories = read("categories")
             suppliers = read("suppliers")
+            self.assertEqual(
+                set(lookups),
+                {
+                    entry["cnpj"]
+                    for year in YEARS
+                    for entry in suppliers[year]["suppliers"]
+                },
+            )
             raw_output = "".join(
                 path.read_text(encoding="utf-8") for path in sorted(output.iterdir())
             )

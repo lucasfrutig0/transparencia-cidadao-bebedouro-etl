@@ -6,7 +6,7 @@ from pathlib import Path
 from .brasilapi import fetch_company
 from .config import YEARS
 from .source import Fetcher, http_fetch, load_year
-from .transform import categories, supplier_cnpjs, suppliers, summary
+from .transform import categories, suppliers, summary, top_supplier_cnpjs
 
 CompanyLookup = Callable[[str], dict]
 
@@ -47,7 +47,7 @@ def run(
     data_by_year = {year: load_year(year, fetcher) for year in years}
 
     cache = _load_cache(cache_path)
-    for cnpj in sorted({c for year in years for c in supplier_cnpjs(data_by_year[year])}):
+    for cnpj in sorted({c for year in years for c in top_supplier_cnpjs(data_by_year[year])}):
         if cnpj not in cache:
             cache[cnpj] = _cache_company(cnpj_lookup(cnpj))
     cache_path.parent.mkdir(parents=True, exist_ok=True)

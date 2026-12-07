@@ -7,6 +7,7 @@ from .config import PAID_EVENT, normalize_event
 from .source import YearData
 
 ZERO = Decimal("0")
+TOP_SUPPLIERS = 20
 
 
 def parse_money(value: str | None) -> Decimal:
@@ -45,8 +46,17 @@ def _paid_supplier_rows(data: YearData):
     return _cnpj_rows(data, _paid_rows(data))
 
 
-def supplier_cnpjs(data: YearData) -> set[str]:
-    return {cnpj for cnpj, _ in _paid_supplier_rows(data)}
+def _paid_totals(data: YearData) -> dict[str, Decimal]:
+    totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for cnpj, row in _paid_supplier_rows(data):
+        totals[cnpj] += parse_money(row["vl_despesa"])
+    return totals
+
+
+def top_supplier_cnpjs(data: YearData) -> set[str]:
+    totals = _paid_totals(data)
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+    return {cnpj for cnpj, _ in ranked[:TOP_SUPPLIERS]}
 
 
 def _money_string(value: Decimal) -> str:
@@ -164,14 +174,12 @@ def _recent_company(company: dict, expenses: list[dict]) -> bool:
 
 
 def suppliers(data: YearData, year: int, companies: dict[str, dict]) -> dict:
-    totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    totals = _paid_totals(data)
     details: dict[str, list[dict]] = defaultdict(list)
-    for cnpj, row in _paid_supplier_rows(data):
-        totals[cnpj] += parse_money(row["vl_despesa"])
     for cnpj, row in _cnpj_rows(data, data.expenses):
         details[cnpj].append(_expense_detail(row))
 
-    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[:20]
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[:TOP_SUPPLIERS]
     total_paid = sum(totals.values(), ZERO)
 
     def supplier_entry(position: int, cnpj: str, amount: Decimal) -> dict:

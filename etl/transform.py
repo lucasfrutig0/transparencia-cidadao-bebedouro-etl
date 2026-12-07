@@ -53,10 +53,12 @@ def _paid_totals(data: YearData) -> dict[str, Decimal]:
     return totals
 
 
+def _ranked(totals: dict[str, Decimal]) -> list[tuple[str, Decimal]]:
+    return sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+
+
 def top_supplier_cnpjs(data: YearData) -> set[str]:
-    totals = _paid_totals(data)
-    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
-    return {cnpj for cnpj, _ in ranked[:TOP_SUPPLIERS]}
+    return {cnpj for cnpj, _ in _ranked(_paid_totals(data))[:TOP_SUPPLIERS]}
 
 
 def _money_string(value: Decimal) -> str:
@@ -109,7 +111,7 @@ def categories(data: YearData, year: int) -> dict:
         totals[category] += amount
         suppliers[category][cnpj] += amount
 
-    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+    ranked = _ranked(totals)
     nonzero = [(category, amount) for category, amount in ranked if amount != ZERO]
     total_paid = sum(totals.values(), ZERO)
 
@@ -179,7 +181,7 @@ def suppliers(data: YearData, year: int, companies: dict[str, dict]) -> dict:
     for cnpj, row in _cnpj_rows(data, data.expenses):
         details[cnpj].append(_expense_detail(row))
 
-    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[:TOP_SUPPLIERS]
+    ranked = _ranked(totals)[:TOP_SUPPLIERS]
     total_paid = sum(totals.values(), ZERO)
 
     def supplier_entry(position: int, cnpj: str, amount: Decimal) -> dict:

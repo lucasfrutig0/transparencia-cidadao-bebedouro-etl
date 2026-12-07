@@ -51,7 +51,7 @@ Regras do contrato:
 - `suppliers_YYYY.json`: `year` e `suppliers` (até 20). Cada item traz `position`, `cnpj`, `name`, `cnae`, `total_paid`, `share_percent`, `opening_date`, `city`, `recent_company` e `expenses` (com `history`, `empenho_number`, `agency`, `issue_date`, `event` e `value`).
 - Valores monetários são strings decimais exatas (ex.: `"507554814.63"`), sem separador de milhar; percentuais são números e datas são ISO-8601 UTC com `Z`.
 - Os totais do sumário incluem todo **Valor Pago**; os rankings incluem somente registros com CNPJ.
-- O enriquecimento usa `cache/cnpjs.json`: um CNPJ já presente não gera nova consulta à BrasilAPI entre execuções.
+- O enriquecimento usa `cache/cnpjs.json` para não repetir consultas à BrasilAPI dentro da mesma execução; no GitHub Actions o cache não é persistido entre runs, e cada run consulta só o Top 20 de cada ano.
 
 ## Decisões relacionadas
 

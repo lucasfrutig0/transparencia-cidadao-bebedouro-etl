@@ -1,6 +1,6 @@
 import httpx
 
-# BrasilAPI's Vercel bot protection rejects the default httpx User-Agent.
+# Identify the client; BrasilAPI's bot protection may reject the default httpx User-Agent.
 USER_AGENT = (
     "transparencia-cidadao-bebedouro-etl/1.0 "
     "(+https://github.com/lucasfrutig0/transparencia-cidadao-bebedouro-etl)"

@@ -301,13 +301,18 @@ class PipelineTest(unittest.TestCase):
             self.assertNotIn(excluded, raw_output)
 
 
+def prepare_publish_dirs(directory: str) -> tuple[Path, Path]:
+    source = Path(directory) / "output"
+    destination = Path(directory) / "web"
+    source.mkdir()
+    destination.mkdir()
+    return source, destination
+
+
 class PublishTest(unittest.TestCase):
     def test_publish_skips_identical_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "output"
-            destination = Path(directory) / "web"
-            source.mkdir()
-            destination.mkdir()
+            source, destination = prepare_publish_dirs(directory)
             files = {"summary_2026.json": "{}\n", "amendments.json": "[]\n"}
             for name, body in files.items():
                 (source / name).write_text(body, encoding="utf-8")
@@ -329,10 +334,7 @@ class PublishTest(unittest.TestCase):
 
     def test_publish_copies_changed_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "output"
-            destination = Path(directory) / "web"
-            source.mkdir()
-            destination.mkdir()
+            source, destination = prepare_publish_dirs(directory)
             (source / "summary_2026.json").write_text('{"year": 2026}\n', encoding="utf-8")
             (source / "amendments.json").write_text("[]\n", encoding="utf-8")
             (destination / "summary_2026.json").write_text(
@@ -348,6 +350,28 @@ class PublishTest(unittest.TestCase):
                 '{"year": 2026}\n',
             )
             self.assertEqual(unchanged.stat().st_mtime, 1000000000)
+
+    def test_publish_ignores_processed_at_only_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source, destination = prepare_publish_dirs(directory)
+            published = (
+                "{\n"
+                '  "year": 2026,\n'
+                '  "total_paid": "10.00",\n'
+                '  "processed_at": "2026-12-01T00:00:00Z"\n'
+                "}\n"
+            )
+            target = destination / "summary_2026.json"
+            target.write_text(published, encoding="utf-8")
+            (source / "summary_2026.json").write_text(
+                published.replace("2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z"),
+                encoding="utf-8",
+            )
+            os.utime(target, (1000000000, 1000000000))
+
+            self.assertFalse(publish(source, destination))
+            self.assertEqual(target.read_text(encoding="utf-8"), published)
+            self.assertEqual(target.stat().st_mtime, 1000000000)
 
 
 if __name__ == "__main__":
